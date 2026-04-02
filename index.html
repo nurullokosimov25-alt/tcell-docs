@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tcell — Загрузка документов</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;700&family=Geologica:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --purple: #6B21C8;
+    --purple-light: #9B59F5;
+    --purple-dark: #4A148C;
+    --bg: #0D0A14;
+    --card: #16102A;
+    --card2: #1E1638;
+    --border: rgba(155, 89, 245, 0.2);
+    --text: #F0EAFF;
+    --muted: #8B7BAA;
+    --success: #22C55E;
+    --error: #EF4444;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Geologica', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background effect */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; left: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(107,33,200,0.15) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -200px; right: -200px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(155,89,245,0.1) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 32px 16px 60px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 36px;
+    animation: fadeDown 0.6s ease both;
+  }
+
+  .logo-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .logo-img {
+    height: 48px;
+    filter: drop-shadow(0 0 12px rgba(155,89,245,0.5));
+  }
+
+  .header h1 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+
+  .divider {
+    width: 60px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--purple-light), transparent);
+    margin: 16px auto 0;
+  }
+
+  /* Card */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px 24px;
+    margin-bottom: 16px;
+    animation: fadeUp 0.6s ease both;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(155,89,245,0.4), transparent);
+  }
+
+  .card:nth-child(2) { animation-delay: 0.1s; }
+  .card:nth-child(3) { animation-delay: 0.2s; }
+  .card:nth-child(4) { animation-delay: 0.3s; }
+
+  .card-title {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--purple-light);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-title span {
+    width: 24px; height: 24px;
+    background: rgba(107,33,200,0.3);
+    border: 1px solid rgba(155,89,245,0.3);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+  }
+
+  /* Input */
+  .field {
+    margin-bottom: 20px;
+  }
+
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 8px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  input[type="text"], select {
+    width: 100%;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    color: var(--text);
+    font-family: 'Geologica', sans-serif;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    appearance: none;
+  }
+
+  input[type="text"]:focus, select:focus {
+    border-color: var(--purple-light);
+    box-shadow: 0 0 0 3px rgba(155,89,245,0.15);
+  }
+
+  select option {
+    background: #1E1638;
+  }
+
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238B7BAA' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+    padding-right: 40px;
+    cursor: pointer;
+  }
+
+  /* Upload zone */
+  .upload-zone {
+    border: 1.5px dashed var(--border);
+    border-radius: 14px;
+    padding: 20px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    background: rgba(107,33,200,0.05);
+    margin-bottom: 10px;
+  }
+
+  .upload-zone:hover {
+    border-color: var(--purple-light);
+    background: rgba(107,33,200,0.1);
+  }
+
+  .upload-zone.has-file {
+    border-color: var(--success);
+    background: rgba(34,197,94,0.05);
+  }
+
+  .upload-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .upload-icon {
+    font-size: 28px;
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  .upload-label {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .upload-label strong {
+    color: var(--purple-light);
+    display: block;
+    font-size: 14px;
+    margin-bottom: 2px;
+  }
+
+  .upload-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .btn-upload {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 8px;
+    color: var(--text);
+    font-family: 'Geologica', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-upload:hover {
+    border-color: var(--purple-light);
+    background: rgba(107,33,200,0.15);
+    color: var(--purple-light);
+  }
+
+  .btn-upload input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .btn-upload .icon { font-size: 18px; }
+
+  /* Preview */
+  .preview-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .preview-item {
+    aspect-ratio: 3/4;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    position: relative;
+    background: var(--card2);
+  }
+
+  .preview-item img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+  }
+
+  .preview-item .remove-btn {
+    position: absolute;
+    top: 4px; right: 4px;
+    width: 20px; height: 20px;
+    background: rgba(239,68,68,0.8);
+    border: none;
+    border-radius: 50%;
+    color: white;
+    font-size: 12px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    line-height: 1;
+  }
+
+  .file-name {
+    font-size: 12px;
+    color: var(--success);
+    margin-top: 6px;
+    padding: 6px 10px;
+    background: rgba(34,197,94,0.08);
+    border-radius: 8px;
+    display: none;
+  }
+
+  /* Submit */
+  .btn-submit {
+    width: 100%;
+    background: linear-gradient(135deg, var(--purple), var(--purple-light));
+    border: none;
+    border-radius: 14px;
+    padding: 18px;
+    color: white;
+    font-family: 'Unbounded', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+    margin-top: 8px;
+    animation: fadeUp 0.6s ease 0.4s both;
+  }
+
+  .btn-submit::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--purple-light), var(--purple));
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .btn-submit:hover::before { opacity: 1; }
+  .btn-submit:active { transform: scale(0.98); }
+
+  .btn-submit span { position: relative; z-index: 1; }
+
+  .btn-submit:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Success */
+  .success-screen {
+    display: none;
+    text-align: center;
+    padding: 60px 24px;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .success-icon {
+    width: 80px; height: 80px;
+    background: rgba(34,197,94,0.1);
+    border: 2px solid var(--success);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px;
+    margin: 0 auto 24px;
+  }
+
+  .success-screen h2 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 20px;
+    margin-bottom: 12px;
+    color: var(--success);
+  }
+
+  .success-screen p {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .btn-new {
+    margin-top: 32px;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 28px;
+    color: var(--text);
+    font-family: 'Geologica', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-new:hover {
+    border-color: var(--purple-light);
+    color: var(--purple-light);
+  }
+
+  /* Error */
+  .error-msg {
+    color: var(--error);
+    font-size: 12px;
+    margin-top: 6px;
+    display: none;
+  }
+
+  /* Loading */
+  .loading {
+    display: none;
+    text-align: center;
+    padding: 40px;
+  }
+
+  .spinner {
+    width: 48px; height: 48px;
+    border: 3px solid var(--border);
+    border-top-color: var(--purple-light);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+
+  .loading p {
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .required { color: var(--purple-light); margin-left: 2px; }
+
+  /* Point badge */
+  .point-badge {
+    display: none;
+    background: rgba(107,33,200,0.2);
+    border: 1px solid rgba(155,89,245,0.3);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--purple-light);
+    margin-bottom: 20px;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .point-badge.show { display: flex; }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo-wrap">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Tcell_logo.svg/320px-Tcell_logo.svg.png"
+           class="logo-img" alt="Tcell"
+           onerror="this.style.display='none'; document.querySelector('.logo-text').style.display='block'">
+      <div class="logo-text" style="display:none; font-family:'Unbounded',sans-serif; font-size:28px; font-weight:700; background:linear-gradient(135deg,#6B21C8,#9B59F5); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">Tcell</div>
+    </div>
+    <h1>Загрузка документов</h1>
+    <div class="divider"></div>
+  </div>
+
+  <!-- Form -->
+  <div id="formWrap">
+
+    <!-- Card 1: Info -->
+    <div class="card" style="animation-delay:0.05s">
+      <div class="card-title"><span>1</span> Основная информация</div>
+
+      <div id="pointBadge" class="point-badge">
+        📍 <span id="pointBadgeText"></span>
+      </div>
+
+      <div class="field">
+        <label>Номер контракта <span class="required">*</span></label>
+        <input type="text" id="contractNum" placeholder="Например: 2024-00123">
+        <div class="error-msg" id="errContract">Заполните номер контракта</div>
+      </div>
+
+      <div class="field" id="pointField">
+        <label>Название точки <span class="required">*</span></label>
+        <select id="pointSelect">
+          <option value="">— Выберите точку —</option>
+          <option>Обшорон</option>
+          <option>Унчи</option>
+          <option>Шайхбурхон</option>
+          <option>Гозиён</option>
+          <option>Овчикалаъча</option>
+          <option>Зарзамин</option>
+          <option>Моб шоп</option>
+        </select>
+        <div class="error-msg" id="errPoint">Выберите точку</div>
+      </div>
+    </div>
+
+    <!-- Card 2: Passport -->
+    <div class="card" style="animation-delay:0.15s">
+      <div class="card-title"><span>2</span> Паспорт</div>
+
+      <div class="field">
+        <label>Передняя сторона <span class="required">*</span></label>
+        <div class="upload-buttons">
+          <button class="btn-upload" onclick="void(0)">
+            <span class="icon">📷</span> Камера
+            <input type="file" accept="image/*" capture="environment" onchange="handleFile(this,'prevFront','nameFront')">
+          </button>
+          <button class="btn-upload" onclick="void(0)">
+            <span class="icon">🖼️</span> Галерея
+            <input type="file" accept="image/*" onchange="handleFile(this,'prevFront','nameFront')">
+          </button>
+        </div>
+        <div class="preview-item" id="prevFront" style="display:none; max-width:120px;">
+          <img id="prevFrontImg" src="" alt="">
+          <button class="remove-btn" onclick="removeFile('prevFront','nameFront','passport_front')">×</button>
+        </div>
+        <div class="file-name" id="nameFront"></div>
+        <div class="error-msg" id="errFront">Прикрепите фото передней стороны</div>
+      </div>
+
+      <div class="field">
+        <label>Задняя сторона <span class="required">*</span></label>
+        <div class="upload-buttons">
+          <button class="btn-upload">
+            <span class="icon">📷</span> Камера
+            <input type="file" accept="image/*" capture="environment" onchange="handleFile(this,'prevBack','nameBack')">
+          </button>
+          <button class="btn-upload">
+            <span class="icon">🖼️</span> Галерея
+            <input type="file" accept="image/*" onchange="handleFile(this,'prevBack','nameBack')">
+          </button>
+        </div>
+        <div class="preview-item" id="prevBack" style="display:none; max-width:120px;">
+          <img id="prevBackImg" src="" alt="">
+          <button class="remove-btn" onclick="removeFile('prevBack','nameBack','passport_back')">×</button>
+        </div>
+        <div class="file-name" id="nameBack"></div>
+        <div class="error-msg" id="errBack">Прикрепите фото задней стороны</div>
+      </div>
+    </div>
+
+    <!-- Card 3: Contract -->
+    <div class="card" style="animation-delay:0.25s">
+      <div class="card-title"><span>3</span> Договор (до 3 страниц)</div>
+
+      <div class="upload-buttons">
+        <button class="btn-upload">
+          <span class="icon">📷</span> Камера
+          <input type="file" accept="image/*" capture="environment" multiple onchange="handleMultiple(this)">
+        </button>
+        <button class="btn-upload">
+          <span class="icon">🖼️</span> Галерея
+          <input type="file" accept="image/*" multiple onchange="handleMultiple(this)">
+        </button>
+      </div>
+
+      <div class="preview-grid" id="contractPreviews"></div>
+      <div class="error-msg" id="errContract2">Прикрепите хотя бы 1 страницу договора</div>
+    </div>
+
+    <button class="btn-submit" onclick="submitForm()">
+      <span>📤 &nbsp;Отправить документы</span>
+    </button>
+
+  </div>
+
+  <!-- Loading -->
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <p>Отправляем документы...</p>
+  </div>
+
+  <!-- Success -->
+  <div class="success-screen" id="successScreen">
+    <div class="success-icon">✅</div>
+    <h2>Готово!</h2>
+    <p>Документы успешно отправлены.<br>Контракт сохранён в системе.</p>
+    <button class="btn-new" onclick="resetForm()">Отправить ещё</button>
+  </div>
+
+</div>
+
+<script>
+  // Files storage
+  const files = {
+    passport_front: null,
+    passport_back: null,
+    contract: []
+  };
+
+  // Check URL params for pre-filled point
+  window.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search);
+    const point = params.get('point');
+    if (point) {
+      const sel = document.getElementById('pointSelect');
+      for (let opt of sel.options) {
+        if (opt.value === point) {
+          opt.selected = true;
+          break;
+        }
+      }
+      document.getElementById('pointField').style.display = 'none';
+      document.getElementById('pointBadge').classList.add('show');
+      document.getElementById('pointBadgeText').textContent = '📍 ' + point;
+    }
+  });
+
+  function handleFile(input, previewId, nameId) {
+    const file = input.files[0];
+    if (!file) return;
+
+    const key = previewId === 'prevFront' ? 'passport_front' : 'passport_back';
+    files[key] = file;
+
+    const reader = new FileReader();
+    reader.onload = e => {
+      const prev = document.getElementById(previewId);
+      const img = document.getElementById(previewId + 'Img');
+      prev.style.display = 'block';
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+
+    const nameEl = document.getElementById(nameId);
+    nameEl.style.display = 'block';
+    nameEl.textContent = '✓ ' + file.name;
+
+    // Hide error
+    const errMap = { prevFront: 'errFront', prevBack: 'errBack' };
+    document.getElementById(errMap[previewId]).style.display = 'none';
+  }
+
+  function removeFile(previewId, nameId, key) {
+    files[key] = null;
+    document.getElementById(previewId).style.display = 'none';
+    document.getElementById(nameId).style.display = 'none';
+    document.getElementById(nameId).textContent = '';
+  }
+
+  function handleMultiple(input) {
+    const newFiles = Array.from(input.files);
+    const total = files.contract.length + newFiles.length;
+    const allowed = newFiles.slice(0, 3 - files.contract.length);
+    files.contract = files.contract.concat(allowed);
+
+    renderContractPreviews();
+    document.getElementById('errContract2').style.display = 'none';
+  }
+
+  function renderContractPreviews() {
+    const grid = document.getElementById('contractPreviews');
+    grid.innerHTML = '';
+    files.contract.forEach((file, i) => {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const div = document.createElement('div');
+        div.className = 'preview-item';
+        div.innerHTML = `
+          <img src="${e.target.result}" alt="">
+          <button class="remove-btn" onclick="removeContract(${i})">×</button>
+        `;
+        grid.appendChild(div);
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function removeContract(index) {
+    files.contract.splice(index, 1);
+    renderContractPreviews();
+  }
+
+  function validateForm() {
+    let valid = true;
+
+    const contract = document.getElementById('contractNum').value.trim();
+    if (!contract) {
+      document.getElementById('errContract').style.display = 'block';
+      valid = false;
+    } else {
+      document.getElementById('errContract').style.display = 'none';
+    }
+
+    const pointField = document.getElementById('pointField');
+    if (pointField.style.display !== 'none') {
+      const point = document.getElementById('pointSelect').value;
+      if (!point) {
+        document.getElementById('errPoint').style.display = 'block';
+        valid = false;
+      } else {
+        document.getElementById('errPoint').style.display = 'none';
+      }
+    }
+
+    if (!files.passport_front) {
+      document.getElementById('errFront').style.display = 'block';
+      valid = false;
+    }
+    if (!files.passport_back) {
+      document.getElementById('errBack').style.display = 'block';
+      valid = false;
+    }
+    if (files.contract.length === 0) {
+      document.getElementById('errContract2').style.display = 'block';
+      valid = false;
+    }
+
+    return valid;
+  }
+
+  async function submitForm() {
+    if (!validateForm()) return;
+
+    // Show loading
+    document.getElementById('formWrap').style.display = 'none';
+    document.getElementById('loading').style.display = 'block';
+
+    // Build FormData
+    const formData = new FormData();
+    formData.append('contractNum', document.getElementById('contractNum').value.trim());
+
+    const pointField = document.getElementById('pointField');
+    if (pointField.style.display !== 'none') {
+      formData.append('point', document.getElementById('pointSelect').value);
+    } else {
+      formData.append('point', document.getElementById('pointBadgeText').textContent.replace('📍 ', ''));
+    }
+
+    formData.append('passport_front', files.passport_front);
+    formData.append('passport_back', files.passport_back);
+    files.contract.forEach((f, i) => {
+      formData.append(`contract_${i}`, f);
+    });
+
+    // TODO: Replace with your backend URL
+    // await fetch('https://your-backend.vercel.app/api/upload', { method: 'POST', body: formData });
+
+    // Simulating upload for now (2 sec)
+    await new Promise(r => setTimeout(r, 2000));
+
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('successScreen').style.display = 'block';
+  }
+
+  function resetForm() {
+    files.passport_front = null;
+    files.passport_back = null;
+    files.contract = [];
+    document.getElementById('contractNum').value = '';
+    document.getElementById('pointSelect').value = '';
+    document.getElementById('contractPreviews').innerHTML = '';
+    document.getElementById('prevFront').style.display = 'none';
+    document.getElementById('prevBack').style.display = 'none';
+    document.getElementById('nameFront').style.display = 'none';
+    document.getElementById('nameBack').style.display = 'none';
+    document.getElementById('successScreen').style.display = 'none';
+    document.getElementById('formWrap').style.display = 'block';
+  }
+</script>
+</body>
+</html>
